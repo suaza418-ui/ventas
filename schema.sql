@@ -8,131 +8,129 @@ set sql_mode='';
 
 create table user(
 	id int not null auto_increment primary key,
-	name varchar(50),
+	name varchar(50) not null,
 	lastname varchar(50),
-	username varchar(50),
-	email varchar(255),
-	password varchar(60),
-	image varchar(255),
+	username varchar(50) unique, 
+	email varchar(255) unique not null, 
+	password varchar(60) not null,
+	image varchar(255) default null,
 	is_active boolean not null default 1,
 	is_admin boolean not null default 0,
-	created_at datetime
-);
+	created_at datetime default current_timestamp,
+	updated_at datetime default current_timestamp on update current_timestamp, 
+	INDEX idx_email (email), 
+	INDEX idx_username (username) 
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-insert into user(name,lastname,email,password,is_active,is_admin,created_at) value ("Administrador", "","admin","90b9aa7e25f80cf4f64e990b78a9fc5ebd6cecad",1,1,NOW());
+insert into user(name,lastname,email,password,is_active,is_admin,created_at) 
+values ("Administrador", "","admin@inventiolite.com","90b9aa7e25f80cf4f64e990b78a9fc5ebd6cecad",1,1,NOW());
 
 create table category(
 	id int not null auto_increment primary key,
-	image varchar(255),
-	name varchar(50),
+	image varchar(255) default null,
+	name varchar(50) not null,
 	description text,
-	created_at datetime
-);
+	created_at datetime default current_timestamp,
+	updated_at datetime default current_timestamp on update current_timestamp,
+	INDEX idx_name (name) 
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 create table product(
 	id int not null auto_increment primary key,
-	image varchar(255),
-	barcode varchar(50),
-	name varchar(50),
+	image varchar(255) default null,
+	barcode varchar(50) unique, 
+	name varchar(50) not null,
 	description text,
-	inventary_min int default 10,
-	price_in float,
-	price_out float,
-	unit varchar(255),
-	presentation varchar(255),
-	user_id int,
+	inventary_min int default 10 check (inventary_min >= 0), 
+	price_in decimal(10,2) not null, 
+	price_out decimal(10,2) not null,
+	unit varchar(20) not null, 
+	presentation varchar(50),
+	user_id int not null,
 	category_id int,
-	created_at datetime,
+	created_at datetime default current_timestamp,
+	updated_at datetime default current_timestamp on update current_timestamp,
 	is_active boolean default 1,
-	foreign key (category_id) references category(id),
-	foreign key (user_id) references user(id)
-);
+	foreign key (category_id) references category(id) on delete set null, 
+	foreign key (user_id) references user(id) on delete restrict, 
+	INDEX idx_barcode (barcode),
+	INDEX idx_category (category_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/*
-person kind
-1.- Client
-2.- Provider
-*/
 create table person(
 	id int not null auto_increment primary key,
-	image varchar(255),
-	name varchar(255),
+	image varchar(255) default null,
+	name varchar(255) not null,
 	lastname varchar(50),
 	company varchar(50),
-	address1 varchar(50),
-	address2 varchar(50),
-	phone1 varchar(50),
-	phone2 varchar(50),
-	email1 varchar(50),
-	email2 varchar(50),
-	kind int,
-	created_at datetime
-);
-
+	address1 varchar(255), 
+	address2 varchar(255),
+	phone1 varchar(20), 
+	phone2 varchar(20),
+	email1 varchar(100),
+	email2 varchar(100),
+	kind enum('1','2') not null, 
+	created_at datetime default current_timestamp,
+	updated_at datetime default current_timestamp on update current_timestamp,
+	INDEX idx_kind (kind),
+	INDEX idx_email1 (email1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 create table operation_type(
 	id int not null auto_increment primary key,
-	name varchar(50)
-);
+	name varchar(50) not null unique
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-insert into operation_type (name) value ("entrada");
-insert into operation_type (name) value ("salida");
+insert into operation_type (name) values ("entrada");
+insert into operation_type (name) values ("salida");
 
 create table box(
 	id int not null auto_increment primary key,
-	created_at datetime
-);
-
+	created_at datetime default current_timestamp,
+	closed_at datetime null, 
+	is_open boolean default 1 
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 create table sell(
 	id int not null auto_increment primary key,
-	person_id int ,
-	user_id int ,
+	person_id int null, 
+	user_id int not null,
 	operation_type_id int default 2,
-	box_id int,
-
-	total double,
-	cash double,
-	discount double,
-
-	foreign key (box_id) references box(id),
-	foreign key (operation_type_id) references operation_type(id),
-	foreign key (user_id) references user(id),
-	foreign key (person_id) references person(id),
-	created_at datetime
-);
+	box_id int not null,
+	total decimal(12,2) not null default 0, 
+	cash decimal(12,2) default 0, 
+	discount decimal(10,2) default 0, 
+	created_at datetime default current_timestamp,
+	INDEX idx_box (box_id),
+	INDEX idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 create table operation(
 	id int not null auto_increment primary key,
-	product_id int,
-	q float,
-	operation_type_id int,
+	product_id int not null,
+	q decimal(10,3) not null, 
+	operation_type_id int not null,
 	sell_id int,
-	created_at datetime,
-	foreign key (product_id) references product(id),
-	foreign key (operation_type_id) references operation_type(id),
-	foreign key (sell_id) references sell(id)
-);
+	created_at datetime default current_timestamp,
+	INDEX idx_product (product_id),
+	INDEX idx_sell (sell_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/*
-configuration kind
-1.- Boolean
-2.- Text
-3.- Number
-*/
 create table configuration(
 	id int not null auto_increment primary key,
-	short varchar(255) unique,
-	name varchar(255) unique,
-	kind int,
-	val varchar(255)
-);
-insert into configuration(short,name,kind,val) value("title","Titulo del Sistema",2,"Inventio Lite");
-insert into configuration(short,name,kind,val) value("use_image_product","Utilizar Imagenes en los productos",1,0);
-insert into configuration(short,name,kind,val) value("active_clients","Activar clientes",1,0);
-insert into configuration(short,name,kind,val) value("active_providers","Activar proveedores",1,0);
-insert into configuration(short,name,kind,val) value("active_categories","Activar categorias",1,0);
-insert into configuration(short,name,kind,val) value("active_reports_word","Activar reportes en Word",1,0);
-insert into configuration(short,name,kind,val) value("active_reports_excel","Activar reportes en Excel",1,0);
-insert into configuration(short,name,kind,val) value("active_reports_pdf","Activar reportes en PDF",1,0);
+	short varchar(50) unique not null, -- 
+	name varchar(255) unique not null,
+	kind enum('1','2','3') not null, -- 
+	val varchar(255),
+	updated_at datetime default current_timestamp on update current_timestamp
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+insert into configuration(short,name,kind,val) values
+("title","Titulo del Sistema",2,"Inventio Lite"),
+("use_image_product","Utilizar Imagenes en los productos",1,"0"),
+("active_clients","Activar clientes",1,"0"),
+("active_providers","Activar proveedores",1,"0"),
+("active_categories","Activar categorias",1,"0"),
+("active_reports_word","Activar reportes en Word",1,"0"),
+("active_reports_excel","Activar reportes en Excel",1,"0"),
+("active_reports_pdf","Activar reportes en PDF",1,"0");
